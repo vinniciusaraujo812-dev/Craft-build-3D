@@ -2,12 +2,24 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Bloco 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Craft Build 3D</title>
 <style>
-body{margin:0;overflow:hidden;font-family:Arial}
-#mira{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:28px;text-shadow:2px 2px #000;z-index:2}
-#ajuda{position:fixed;top:10px;left:10px;background:rgba(0,0,0,.6);color:white;padding:10px;border-radius:8px;z-index:2}
-#barra{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:white;padding:10px 16px;border-radius:8px;z-index:2;font-weight:bold}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+body{margin:0;overflow:hidden;font-family:Arial;touch-action:none}
+canvas{display:block;touch-action:none}
+#mira{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font-size:28px;text-shadow:2px 2px #000;z-index:3;pointer-events:none}
+#ajuda{position:fixed;top:8px;left:8px;background:rgba(0,0,0,.55);color:white;padding:8px;border-radius:8px;z-index:3;font-size:13px;pointer-events:none}
+#joy{position:fixed;left:22px;bottom:92px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.6);z-index:4;touch-action:none}
+#joyBtn{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
+.btn{position:fixed;z-index:4;border:0;border-radius:50%;width:64px;height:64px;background:rgba(0,0,0,.55);color:white;font-weight:bold;font-size:12px;touch-action:none}
+#quebrar{right:22px;bottom:176px;background:rgba(190,40,40,.75)}
+#colocar{right:96px;bottom:112px;background:rgba(40,160,60,.75)}
+#subir{right:22px;bottom:96px}
+#descer{right:22px;bottom:22px}
+#barra{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:4}
+.blocoBtn{border:2px solid rgba(255,255,255,.5);border-radius:7px;padding:8px 7px;color:white;font-weight:bold;font-size:11px}
+.blocoBtn.ativo{border-color:yellow;transform:scale(1.12)}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
@@ -15,150 +27,158 @@ body{margin:0;overflow:hidden;font-family:Arial}
 </head>
 <body>
 <div id="mira">+</div>
-<div id="ajuda">Clique na tela pra jogar<br>WASD anda | Espaço sobe | Shift desce<br>Botão esquerdo quebra | Direito coloca<br>Teclas 1 a 6 trocam o bloco</div>
-<div id="barra">Bloco: Grama</div>
+<div id="ajuda">Alavanca anda<br>Arraste a tela pra olhar</div>
+<div id="joy"><div id="joyBtn"></div></div>
+<button class="btn" id="quebrar">QUEBRAR</button>
+<button class="btn" id="colocar">COLOCAR</button>
+<button class="btn" id="subir">SUBIR</button>
+<button class="btn" id="descer">DESCER</button>
+<div id="barra"></div>
 
 <script type="module">
 import * as THREE from 'three';
 
 const cena = new THREE.Scene();
 cena.background = new THREE.Color(0x87ceeb);
-cena.fog = new THREE.Fog(0x87ceeb, 30, 70);
-
-const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 200);
-camera.position.set(14, 11, 30);
-
+cena.fog = new THREE.Fog(0x87ceeb, 30, 75);
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, .1, 200);
+camera.position.set(14,11,31);
 const render = new THREE.WebGLRenderer({antialias:true});
-render.setSize(innerWidth, innerHeight);
+render.setSize(innerWidth,innerHeight);
 document.body.appendChild(render.domElement);
+cena.add(new THREE.AmbientLight(0xffffff,.8));
+const sol = new THREE.DirectionalLight(0xffffff,1.4);
+sol.position.set(20,35,15); cena.add(sol);
 
-cena.add(new THREE.AmbientLight(0xffffff, 0.75));
-const sol = new THREE.DirectionalLight(0xffffff, 1.4);
-sol.position.set(20, 35, 15);
-cena.add(sol);
-
-function textura(cor1, cor2){
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = cor1; g.fillRect(0,0,64,64);
-  g.fillStyle = cor2;
-  for(let i=0;i<180;i++) g.fillRect(Math.random()*64, Math.random()*64, 5, 5);
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  return t;
+function textura(c1,c2){
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const g=c.getContext('2d');
+  g.fillStyle=c1; g.fillRect(0,0,64,64); g.fillStyle=c2;
+  for(let i=0;i<180;i++) g.fillRect(Math.random()*64,Math.random()*64,5,5);
+  const t=new THREE.CanvasTexture(c); t.magFilter=THREE.NearestFilter; return t;
 }
+const cores={grama:'#55b83a',terra:'#8a5a32',pedra:'#8d8d8d',madeira:'#9a743f',folha:'#2f8f35',areia:'#e8d98a'};
+const materiais={};
+for(const n in cores) materiais[n]=new THREE.MeshLambertMaterial({map:textura(cores[n],'rgba(0,0,0,.22)')});
+let selecionado='grama';
 
-const materiais = {
-  grama: new THREE.MeshLambertMaterial({map:textura('#55b83a','#3d9429')}),
-  terra: new THREE.MeshLambertMaterial({map:textura('#8a5a32','#6e4525')}),
-  pedra: new THREE.MeshLambertMaterial({map:textura('#8d8d8d','#6f6f6f')}),
-  madeira: new THREE.MeshLambertMaterial({map:textura('#9a743f','#77572c')}),
-  folha: new THREE.MeshLambertMaterial({map:textura('#2f8f35','#1f6f27')}),
-  areia: new THREE.MeshLambertMaterial({map:textura('#e8d98a','#d6c46d')})
-};
-const nomes = ['grama','terra','pedra','madeira','folha','areia'];
-let selecionado = 'grama';
+const barra=document.getElementById('barra');
+Object.keys(cores).forEach(nome=>{
+  const b=document.createElement('button');
+  b.className='blocoBtn'+(nome===selecionado?' ativo':'');
+  b.textContent=nome; b.style.background=cores[nome];
+  b.onclick=()=>{
+    selecionado=nome;
+    document.querySelectorAll('.blocoBtn').forEach(x=>x.classList.toggle('ativo',x===b));
+  };
+  barra.appendChild(b);
+});
 
-const geo = new THREE.BoxGeometry(1,1,1);
-const blocos = new Map();
-const chave = (x,y,z)=>x+','+y+','+z;
-
+const geo=new THREE.BoxGeometry(1,1,1);
+const blocos=new Map();
+const chave=(x,y,z)=>x+','+y+','+z;
 function colocar(x,y,z,tipo){
-  const k = chave(x,y,z);
-  if(blocos.has(k)) return;
-  const b = new THREE.Mesh(geo, materiais[tipo]);
-  b.position.set(x,y,z);
-  b.userData = {x,y,z};
-  cena.add(b);
-  blocos.set(k,b);
+  const k=chave(x,y,z); if(blocos.has(k))return;
+  const b=new THREE.Mesh(geo,materiais[tipo]);
+  b.position.set(x,y,z); b.userData={x,y,z};
+  cena.add(b); blocos.set(k,b);
 }
 function remover(x,y,z){
-  const k = chave(x,y,z);
-  const b = blocos.get(k);
-  if(!b) return;
-  cena.remove(b);
-  blocos.delete(k);
+  const k=chave(x,y,z), b=blocos.get(k);
+  if(b){cena.remove(b);blocos.delete(k);}
 }
-
-// Mundo
-for(let x=0;x<28;x++){
-  for(let z=0;z<28;z++){
-    const h = 3 + Math.round(Math.sin(x*0.35)+Math.cos(z*0.3));
-    colocar(x,h,z,'grama');
-    colocar(x,h-1,z,'terra');
-    colocar(x,h-2,z,'terra');
-    colocar(x,h-3,z,'pedra');
-  }
+for(let x=0;x<28;x++)for(let z=0;z<28;z++){
+  const h=3+Math.round(Math.sin(x*.35)+Math.cos(z*.3));
+  colocar(x,h,z,'grama'); colocar(x,h-1,z,'terra');
+  colocar(x,h-2,z,'terra'); colocar(x,h-3,z,'pedra');
 }
-// Árvores
 [[5,6],[10,20],[21,8],[23,22],[7,14]].forEach(([x,z])=>{
-  let y = 8;
-  while(!blocos.has(chave(x,y,z)) && y>0) y--;
-  for(let i=1;i<=3;i++) colocar(x,y+i,z,'madeira');
-  for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++)
-    for(let dy=3;dy<=4;dy++) if(dx||dz||dy===4) colocar(x+dx,y+dy,z+dz,'folha');
+  let y=8; while(!blocos.has(chave(x,y,z))&&y>0)y--;
+  for(let i=1;i<=3;i++)colocar(x,y+i,z,'madeira');
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)
+    for(let dy=3;dy<=4;dy++)if(dx||dz||dy===4)colocar(x+dx,y+dy,z+dz,'folha');
 });
 
-// Controles
-let yaw = Math.PI, pitch = -0.25;
-const teclas = {};
-addEventListener('keydown',e=>{
-  teclas[e.code]=true;
-  const n = parseInt(e.key);
-  if(n>=1 && n<=6){
-    selecionado = nomes[n-1];
-    document.getElementById('barra').textContent =
-      'Bloco: ' + selecionado[0].toUpperCase()+selecionado.slice(1);
-  }
-});
+let yaw=Math.PI,pitch=-.25;
+const teclas={};
+addEventListener('keydown',e=>teclas[e.code]=true);
 addEventListener('keyup',e=>teclas[e.code]=false);
 
-render.domElement.onclick = ()=>render.domElement.requestPointerLock();
-addEventListener('mousemove',e=>{
-  if(document.pointerLockElement !== render.domElement) return;
-  yaw -= e.movementX*0.0022;
-  pitch -= e.movementY*0.0022;
-  pitch = Math.max(-1.45, Math.min(1.45,pitch));
+// Olhar arrastando o dedo
+let olharId=null,ultX=0,ultY=0;
+render.domElement.addEventListener('pointerdown',e=>{
+  olharId=e.pointerId; ultX=e.clientX; ultY=e.clientY;
 });
-
-const raio = new THREE.Raycaster();
-addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousedown',e=>{
-  if(document.pointerLockElement !== render.domElement) return;
-  raio.setFromCamera({x:0,y:0}, camera);
-  const hit = raio.intersectObjects([...blocos.values()])[0];
-  if(!hit || hit.distance > 8) return;
-  const {x,y,z} = hit.object.userData;
-  if(e.button===0) remover(x,y,z);
-  if(e.button===2){
-    const n = hit.face.normal;
-    colocar(x+n.x, y+n.y, z+n.z, selecionado);
-  }
+addEventListener('pointermove',e=>{
+  if(e.pointerId!==olharId)return;
+  yaw-=(e.clientX-ultX)*.005;
+  pitch-=(e.clientY-ultY)*.005;
+  pitch=Math.max(-1.45,Math.min(1.45,pitch));
+  ultX=e.clientX; ultY=e.clientY;
 });
+addEventListener('pointerup',e=>{if(e.pointerId===olharId)olharId=null;});
+addEventListener('pointercancel',()=>olharId=null);
 
-const relogio = new THREE.Clock();
+// Alavanca
+let joyX=0,joyY=0,joyId=null;
+const joy=document.getElementById('joy'),joyBtn=document.getElementById('joyBtn');
+function moverJoy(e){
+  const r=joy.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  const d=Math.hypot(dx,dy),max=38;
+  if(d>max){dx*=max/d;dy*=max/d;}
+  joyX=dx/max; joyY=dy/max;
+  joyBtn.style.transform=`translate(${dx}px,${dy}px)`;
+}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moverJoy(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moverJoy(e);});
+function soltarJoy(){joyId=null;joyX=joyY=0;joyBtn.style.transform='';}
+joy.addEventListener('pointerup',soltarJoy);
+joy.addEventListener('pointercancel',soltarJoy);
+
+// Botões
+let subindo=false,descendo=false;
+function segurar(id,fn){
+  const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();fn(true);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>fn(false)));
+}
+segurar('subir',v=>subindo=v);
+segurar('descer',v=>descendo=v);
+
+const raio=new THREE.Raycaster();
+function acao(quebrar){
+  raio.setFromCamera({x:0,y:0},camera);
+  const hit=raio.intersectObjects([...blocos.values()])[0];
+  if(!hit||hit.distance>9)return;
+  const{x,y,z}=hit.object.userData;
+  if(quebrar)remover(x,y,z);
+  else{const n=hit.face.normal;colocar(x+n.x,y+n.y,z+n.z,selecionado);}
+}
+document.getElementById('quebrar').addEventListener('pointerdown',e=>{e.preventDefault();acao(true);});
+document.getElementById('colocar').addEventListener('pointerdown',e=>{e.preventDefault();acao(false);});
+
+const relogio=new THREE.Clock();
 function animar(){
   requestAnimationFrame(animar);
-  const dt = Math.min(relogio.getDelta(),0.05);
-  const vel = 9*dt;
-  const frente = new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  const lado = new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  if(teclas.KeyW) camera.position.addScaledVector(frente,vel);
-  if(teclas.KeyS) camera.position.addScaledVector(frente,-vel);
-  if(teclas.KeyD) camera.position.addScaledVector(lado,vel);
-  if(teclas.KeyA) camera.position.addScaledVector(lado,-vel);
-  if(teclas.Space) camera.position.y += vel;
-  if(teclas.ShiftLeft) camera.position.y -= vel;
-  camera.rotation.order = 'YXZ';
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
+  const dt=Math.min(relogio.getDelta(),.05),vel=9*dt;
+  const frente=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const lado=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  camera.position.addScaledVector(frente,-joyY*vel);
+  camera.position.addScaledVector(lado,joyX*vel);
+  if(teclas.KeyW)camera.position.addScaledVector(frente,vel);
+  if(teclas.KeyS)camera.position.addScaledVector(frente,-vel);
+  if(teclas.KeyD)camera.position.addScaledVector(lado,vel);
+  if(teclas.KeyA)camera.position.addScaledVector(lado,-vel);
+  if(subindo||teclas.Space)camera.position.y+=vel;
+  if(descendo||teclas.ShiftLeft)camera.position.y-=vel;
+  camera.rotation.order='YXZ';
+  camera.rotation.y=yaw; camera.rotation.x=pitch;
   render.render(cena,camera);
 }
 animar();
-
 addEventListener('resize',()=>{
-  camera.aspect = innerWidth/innerHeight;
+  camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   render.setSize(innerWidth,innerHeight);
 });

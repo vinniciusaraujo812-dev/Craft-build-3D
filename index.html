@@ -416,7 +416,7 @@ function animar(){
       if(descendo||teclas.ShiftLeft)camera.position.y-=vel;
     }
     camera.rotation.order='YXZ';
-    camera.rotation.y=yaw;camera.rotation.x=pitch;
+    camera.rotation.set(pitch,yaw,0);
   }
   render.render(cena,camera);
 }

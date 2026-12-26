@@ -427,8 +427,7 @@ addEventListener('resize',()=>{
   render.setSize(innerWidth,innerHeight);
 });
 </script>
-</body>
-</html>
+
 <style>
 #barra{gap:3px!important;background:rgba(0,0,0,.45);padding:4px;border:2px solid rgba(255,255,255,.35);border-radius:6px}
 .blocoBtn{position:relative;width:min(42px,9.6vw);aspect-ratio:1;padding:0!important;font-size:0!important;border:2px solid #3a3a3a!important;border-radius:3px;box-shadow:inset 2px 2px 0 rgba(255,255,255,.35),inset -2px -2px 0 rgba(0,0,0,.35)}
@@ -479,3 +478,6 @@ new MutationObserver(atualizarInv).observe(document.getElementById('barra'),{chi
 setInterval(atualizarInv,800);
 atualizarInv();
 </script>
+
+  </body>
+</html>

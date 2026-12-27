@@ -484,6 +484,13 @@ new MutationObserver(atualizarInv).observe(document.getElementById('barra'),{chi
 setInterval(atualizarInv,800);
 atualizarInv();
 </script>
-
-  </body>
+<button id="telaCheia" style="position:fixed;right:12px;top:12px;z-index:30;width:52px;height:52px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:white;font-size:24px">⛶</button>
+<script>
+document.getElementById('telaCheia').onclick=()=>{
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>{});
+};
+</script>
+  
+</body>
 </html>

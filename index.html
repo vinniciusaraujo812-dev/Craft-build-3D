@@ -491,6 +491,40 @@ document.getElementById('telaCheia').onclick=()=>{
   else document.documentElement.requestFullscreen().catch(()=>{});
 };
 </script>
-  
+<style>
+@keyframes aponta{0%,100%{transform:translateX(0)}50%{transform:translateX(8px)}}
+</style>
+<div id="rotuloCheia" style="position:fixed;right:72px;top:24px;z-index:30;color:white;font-family:Arial;font-weight:bold;font-size:18px;text-shadow:2px 2px 0 #000;pointer-events:none;animation:aponta .7s infinite">TELA CHEIA ➜</div>
+<script>
+document.getElementById('telaCheia').addEventListener('click',()=>{
+  document.getElementById('rotuloCheia').style.display='none';
+});
+</script>
+  <script>
+function botoesApagar(){
+  document.querySelectorAll('.mundo').forEach((div,i)=>{
+    if(div.querySelector('.apagarMundo'))return;
+    const b=document.createElement('button');
+    b.className='apagarMundo';b.textContent='🗑️';
+    b.style.background='#b03a3a';
+    b.onclick=()=>{
+      const mundos=JSON.parse(localStorage.getItem('craftMundos')||'[]');
+      if(confirm('Apagar o mundo "'+mundos[i].nome+'" pra sempre?')){
+        mundos.splice(i,1);
+        localStorage.setItem('craftMundos',JSON.stringify(mundos));
+        location.reload();
+      }
+    };
+    div.appendChild(b);
+  });
+}
+new MutationObserver(botoesApagar).observe(document.getElementById('listaMundos'),{childList:true});
+botoesApagar();
+  </script>
+<style>
+.tela{overflow-y:auto;justify-content:flex-start;padding-top:24px;padding-bottom:24px}
+#listaMundos{max-height:none;overflow:visible}
+</style>
+
 </body>
 </html>

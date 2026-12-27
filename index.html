@@ -152,8 +152,14 @@ sol.position.set(20,35,15);cena.add(sol);
 function textura(c1,c2){
   const c=document.createElement('canvas');c.width=c.height=64;
   const g=c.getContext('2d');
-  g.fillStyle=c1;g.fillRect(0,0,64,64);g.fillStyle=c2;
-  for(let i=0;i<180;i++)g.fillRect(Math.random()*64,Math.random()*64,5,5);
+  g.fillStyle=c1;g.fillRect(0,0,64,64);
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    const r=Math.random();
+    g.fillStyle=r<.33?'rgba(0,0,0,.18)':r<.66?'rgba(255,255,255,.13)':c2;
+    g.fillRect(x*4,y*4,4,4);
+  }
+  g.fillStyle='rgba(255,255,255,.25)';g.fillRect(0,0,64,4);
+  g.fillStyle='rgba(0,0,0,.30)';g.fillRect(0,60,64,4);
   const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return t;
 }
 const cores={grama:'#55b83a',terra:'#8a5a32',pedra:'#8d8d8d',madeira:'#9a743f',folha:'#2f8f35',areia:'#e8d98a'};
